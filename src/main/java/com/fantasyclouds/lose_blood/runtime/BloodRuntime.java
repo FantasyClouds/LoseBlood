@@ -24,7 +24,12 @@ public final class BloodRuntime {
     public static void init() {
         BloodAttributes.bloodCapacity();
         TestDisease.register();
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> refreshPlayer(server, handler.player));
+        BloodHudSync.register();
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            refreshPlayer(server, handler.player);
+            BloodHudSync.send(handler.player, data(handler.player));
+        });
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> BloodHudSync.send(newPlayer, data(newPlayer)));
         ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
             data(newPlayer).copyFrom(data(oldPlayer));
             refreshPlayer(newPlayer.getServerWorld().getServer(), newPlayer);
@@ -105,6 +110,7 @@ public final class BloodRuntime {
     private static int test(ServerCommandSource source, ServerPlayerEntity player, double ratio) {
         BloodPlayerData state = data(player);
         state.setLossRatio(ratio);
+        BloodHudSync.send(player, state);
         RoleProfile profile = profile(source.getServer(), state);
         int duration = TestDisease.trigger(player, profile, state.lossRatio());
         if (duration > 0) {
@@ -117,7 +123,9 @@ public final class BloodRuntime {
     }
 
     private static int reset(ServerCommandSource source, ServerPlayerEntity player) {
-        data(player).setLossRatio(0.0);
+        BloodPlayerData state = data(player);
+        state.setLossRatio(0.0);
+        BloodHudSync.send(player, state);
         TestDisease.clear(player);
         source.sendFeedback(() -> Text.translatable("commands.lose_blood.test.reset"), false);
         return 1;

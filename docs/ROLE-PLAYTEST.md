@@ -12,6 +12,24 @@
 4. 输入 `/loseblood editor` 打开 LDLib2 角色编辑器。选角色 B，将阈值改成 `0.3`，也可编辑持续时间、血容量、增加或删除表现文案。保存成功后退出界面，再 reset 并测试 40%，这次应触发。`status` 应显示新文案。重新进世界确认改动仍在；载入数据包值后再次保存可移除当前角色覆盖。
 5. 尝试把阈值填成 `1.5` 或把持续时间填成小数，编辑不应生效。正常编辑不需要 `/reload`。
 
+## 人形血量 HUD
+
+客户端首次启动生成 `config/lose_blood-client.json`（开发环境在版本模块的 `run/config/` 下）。默认左下角，红色液面表示剩余血量；下方数字是当前血量 / 最大血容量。HUD 不使用原版心数或测试疾病的剩余时间来推算血量。
+
+```json
+{
+  "enabled": true,
+  "anchor": "BOTTOM_LEFT",
+  "xOffset": 10,
+  "yOffset": -12,
+  "showNumbers": true
+}
+```
+
+`anchor` 可选 `TOP_LEFT`、`TOP_RIGHT`、`BOTTOM_LEFT`、`BOTTOM_RIGHT`；偏移按 GUI 像素计，`xOffset` 向右为正、`yOffset` 向下为正，位置会限制在画面内。例如 `TOP_RIGHT` 配 `-12, 12` 可移到右上。保存后在游戏内运行 `/loseblood_client hud_reload`（无需 OP）；格式错误会保留旧设置。物品检索调试命令已迁移到 `/loseblood_client items`，`/loseblood` 留给服务端命令。
+
+验收：先选测试角色 A 并 `/loseblood test reset`，HUD 应显示 `100.0 / 100.0`；`/loseblood test 0.4` 后应为 `60.0 / 100.0`，液面降低并有轻微波动；用上述配置移动到右上并重读，HUD 应换位置且数值不变。按 F1 隐藏 HUD，再按一次恢复。
+
 ## 数据包与保存
 
 角色文件放在 `data/<命名空间>/lose_blood/roles/<角色路径>.json`。优先级为疾病代码默认值 → 数据包角色配置 → 当前存档覆盖。只有已注册疾病和字段能被数据包配置。`presentation` 是有序纯文本列表；覆盖层显式写 `[]` 表示清空列表。文件示例见 [baseline](<../src/main/resources/data/lose_blood/lose_blood/roles/baseline.json>) 和 [resilient](<../src/main/resources/data/lose_blood/lose_blood/roles/resilient.json>)。

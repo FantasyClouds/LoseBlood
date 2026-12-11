@@ -4,7 +4,7 @@ English | [中文](README.md)
 
 A standalone Minecraft mod built around a "blood loss" mechanic. It does not depend on, and is not part of, any modpack.
 
-This first role and disease playtest includes a blood-capacity attribute, a manually triggered test disease, and a role editor.
+The role and disease playtest includes a blood-capacity attribute, a humanoid blood-level HUD, a manually triggered test disease, and a role editor.
 
 ## Environment
 

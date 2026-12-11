@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * 客户端调试命令，用来验证 CloudsLib 的接入是否真的通了。
  *
- * <p>{@code /loseblood items <查询>} 走 {@link ItemNames#search}，按注册名和中文名
+ * <p>{@code /loseblood_client items <查询>} 走 {@link ItemNames#search}，按注册名和中文名
  * 两边都查，打印前 10 条「注册名 = 当前语言显示名」。</p>
  */
 public final class LoseBloodCommands {
@@ -23,7 +23,8 @@ public final class LoseBloodCommands {
 
     public static void register() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
-                dispatcher.register(ClientCommandManager.literal("loseblood")
+                // Fabric dispatches client roots first, including invalid subcommands.
+                dispatcher.register(ClientCommandManager.literal("loseblood_client")
                         .then(ClientCommandManager.literal("items")
                                 .executes(context -> {
                                     int size = ItemNames.size();

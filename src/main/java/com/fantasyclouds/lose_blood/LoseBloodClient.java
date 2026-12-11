@@ -2,6 +2,7 @@ package com.fantasyclouds.lose_blood;
 
 import com.fantasyclouds.cloudslib.core.ItemNames;
 import com.fantasyclouds.cloudslib.core.ModPresence;
+import com.fantasyclouds.lose_blood.client.BloodHud;
 import com.fantasyclouds.lose_blood.client.LoseBloodCommands;
 import com.fantasyclouds.lose_blood.client.RoleEditorNetworking;
 import net.fabricmc.api.ClientModInitializer;
@@ -25,6 +26,7 @@ public final class LoseBloodClient implements ClientModInitializer {
         // 依赖 CloudsLib（Fabric 版）的调试命令
         LoseBloodCommands.register();
         RoleEditorNetworking.register();
+        BloodHud.init();
 
         // 一次性自检：等第一次资源重载建好物品名表之后，把接入情况打一行日志。
         // 建表是异步的（reload listener），所以不能在 onInitializeClient 里直接读。
