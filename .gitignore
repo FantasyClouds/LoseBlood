@@ -34,3 +34,6 @@ Thumbs.db
 
 # 本机网络快照（tools/gw.ps1 生成，含本机实测 IP）
 gradle/hosts-zh.txt
+
+# Office 打开文档时的锁文件
+~$*
