@@ -1,0 +1,63 @@
+// ===========================================================================
+// 根项目：不做任何 Minecraft 构建，只提供跨版本入口任务。
+// 每个真正的构建都在 versions/<版本名>/ 里，各出各的 jar。
+// ===========================================================================
+
+def defaultVersion = providers.gradleProperty('default_version').getOrElse('1.21.1-fabric')
+
+tasks.register('buildAll') {
+    group = 'build'
+    description = '构建 versions/ 下所有版本模块'
+    dependsOn subprojects.collect { "${it.path}:build" }
+}
+
+tasks.register('cleanAll') {
+    group = 'build'
+    description = '清理 versions/ 下所有版本模块'
+    dependsOn subprojects.collect { "${it.path}:clean" }
+}
+
+tasks.register('printMatrix') {
+    group = 'help'
+    description = '打印版本矩阵：每个模块的 MC / loader / 映射 / Java'
+    doLast {
+        println()
+        println 'LoseBlood 版本矩阵'
+        println '='.multiply(64)
+        subprojects.sort { it.name }.each { p ->
+            println sprintf('%-18s MC=%-8s loader=%-10s java=%-3s',
+                    [p.name,
+                     p.findProperty('minecraft_version') ?: '-',
+                     p.findProperty('loader_version') ?: '-',
+                     p.findProperty('java_version') ?: '-'] as Object[])
+        }
+        println '='.multiply(64)
+        println "默认版本：${defaultVersion}（根项目的 runClient / runServer 指向它）"
+        println()
+    }
+}
+
+// ---- 给默认版本做不同名的别名任务 ----
+// 多版本工程里各模块的 runClient 同名，IDE 里会折叠成一个，容易看错版本。
+// 根项目这层别名不跟子项目冲突，也不会撞名。
+if (subprojects.any { it.path == ":${defaultVersion}" }) {
+    ['runClient', 'runServer'].each { name ->
+        tasks.register(name) {
+            group = 'run (default)'
+            description = "在默认版本 ${defaultVersion} 上执行同名的 ${name}"
+            dependsOn ":${defaultVersion}:${name}"
+        }
+    }
+}
+
+// 诊断：当前守护进程看得到哪些 fabric 域名 IP。
+// 只解析出一个（且是快的那个）= tools/gw.ps1 的网络修正生效了；两个都在 = 没生效。
+tasks.register('showNet') {
+    group = 'help'
+    description = '打印 Gradle 守护进程解析到的 maven.fabricmc.net IP（验证网络修正）'
+    doLast {
+        println 'jdk.net.hosts.file = ' + System.getProperty('jdk.net.hosts.file')
+        println 'maven.fabricmc.net = ' + java.net.InetAddress
+                .getAllByName('maven.fabricmc.net').collect { it.hostAddress }
+    }
+}

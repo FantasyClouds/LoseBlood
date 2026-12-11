@@ -1,0 +1,10 @@
+{
+  "blood_capacity": 140,
+  "diseases": {
+    "lose_blood:test": {
+      "threshold": 0.6,
+      "duration_ticks": 80
+    }
+  },
+  "presentation": ["测试角色 B：血容量更高。", "同样的比例失血不一定触发测试疾病。"]
+}

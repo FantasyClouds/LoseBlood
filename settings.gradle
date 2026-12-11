@@ -1,0 +1,43 @@
+// ===========================================================================
+// LoseBlood —— 多版本工程入口
+//
+// 一个目录 = 一个版本模块：versions/<名字>/ 里只要有 build.gradle 就会被自动
+// include 进来。加版本时不用改这个文件，往 versions/ 里丢目录就行。
+// ===========================================================================
+
+pluginManagement {
+    // 这里不能用 providers.gradleProperty()，插件解析发生在属性系统就绪之前，
+    // 所以直接读文件（gradle.properties 是 UTF-8，按 UTF-8 解）。
+    def localProps = new Properties()
+    def propFile = file('gradle.properties')
+    if (propFile.isFile()) {
+        propFile.withInputStream { stream ->
+            localProps.load(new InputStreamReader(stream, 'UTF-8'))
+        }
+    }
+
+    repositories {
+        maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+        maven { name = 'AliyunPublic'; url = 'https://maven.aliyun.com/repository/public' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+
+    plugins {
+        id 'fabric-loom' version localProps.getProperty('loom_version', '1.11.8')
+    }
+}
+
+rootProject.name = 'LoseBlood'
+
+// ---- 版本模块自动发现 ----
+def versionsDir = file('versions')
+if (versionsDir.isDirectory()) {
+    versionsDir.listFiles()
+            .findAll { it.isDirectory() && new File(it, 'build.gradle').isFile() }
+            .sort { it.name }
+            .each { dir ->
+                include ":$dir.name"
+                project(":$dir.name").projectDir = dir
+            }
+}

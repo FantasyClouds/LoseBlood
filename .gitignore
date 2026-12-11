@@ -1,0 +1,36 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+eclipse/
+
+# 运行目录：每个版本模块自己一份，不进仓库
+run/
+run-*/
+versions/*/run/
+versions/*/run-*/
+
+# 日志与临时文件
+*.log
+logs/
+*.tmp
+*.bak
+.build.log
+.rs.out
+.rs.err
+
+# 系统
+Thumbs.db
+.DS_Store
+
+# 本机网络快照（tools/gw.ps1 生成，含本机实测 IP）
+gradle/hosts-zh.txt

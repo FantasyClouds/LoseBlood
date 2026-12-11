@@ -1,0 +1,78 @@
+// ===========================================================================
+// 版本模块：Minecraft 1.21.1 / Fabric
+//
+// 只放"这个 loader + 这个 MC 版本"才成立的东西；通用部分在
+// ../../gradle/version-module.gradle 里，共享代码在根 src/。
+// ===========================================================================
+plugins {
+    id 'fabric-loom'
+}
+
+apply from: rootProject.file('gradle/version-module.gradle')
+
+repositories {
+    maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+    // CloudsLib 走本地仓库（在 cloudslib-fabric 里 publishToMavenLocal 装进来的）
+    mavenLocal()
+    // 帕秋莉手册的 Fabric 版发布在 BlameJared maven
+    maven {
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com'
+        content { includeGroup 'vazkii.patchouli' }
+    }
+    // LDLib2 的 Fabric 版只发在 Modrinth（Maven 代理）。默认走 libs/ 里的离线 jar，
+    // 需要从仓库解析时把下面这行的注释去掉、并把 dependencies 里的 files(...) 换掉。
+    // maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings "net.fabricmc:yarn:${yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+
+    // ---- 内部前置：CloudsLib（Fabric 1.21.1 版）----
+    // 提供物品名对照（ItemNames）、注册表快照、模糊搜索、HUD 布局、世界 JSON 存储。
+    modImplementation "com.fantasyclouds:cloudslib:${cloudslib_version}"
+
+    // ---- 前置：帕秋莉手册（Patchouli）----
+    // 它的 pom 会把 me.zeroeightsix:fiber 拖进来，那个依赖 Patchouli 自己的 jar 里已经带了，
+    // 所以这里关掉 transitive，免得 Gradle 去解析一个我们并不需要的坐标。
+    modImplementation("vazkii.patchouli:Patchouli:${patchouli_version}") {
+        transitive = false
+    }
+
+    // ---- 前置 ----
+    // LDLib2（UI / 渲染 / 粒子 / 数据同步库）。Fabric 版从 Modrinth 下载后放进了
+    // libs/，这样构建和 dev 启动都不吃本机那条不稳定的 CDN 线路。
+    modImplementation files(rootProject.file(ldlib2_jar))
+    // 等价写法（走 Modrinth Maven 代理，需要网络）：
+    // modImplementation "maven.modrinth:ldlib2-fabric:${ldlib2_version}"
+
+    // LDLib2 是 Kotlin 写的，硬依赖 Fabric Language Kotlin；
+    // 运行时要它，我们自己的代码用不到，所以只进运行时类路径。
+    modRuntimeOnly "net.fabricmc:fabric-language-kotlin:${kotlin_version}"
+
+    // LDLib2 的 jar 里 JiJ 了 taffy / yoga 两个布局引擎。正式环境 loader 会把它们
+    // 从 META-INF/jars 里展开，但 **dev 运行不会** —— 不显式加进来就会在
+    // LDLib2 的入口炸 NoClassDefFoundError: dev/vfyjxf/taffy/style/TaffyDisplay。
+    // 两个 jar 是从 libs/ 里的 LDLib2 原件里原样抽出来的（libs/jij/）。
+    compileOnly files(rootProject.file('libs/jij/taffy-1.1.5.jar'), rootProject.file('libs/jij/yoga-1.0.0.jar'))
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+
+    // Patchouli 也 JiJ 了 fiber（io.github.fablabsmc...），同样是 dev 不展开。
+    // 缺了它 Patchouli 的入口会炸 NoClassDefFoundError: .../fiber/.../ConfigType。
+    runtimeOnly files(
+            rootProject.file('libs/jij/taffy-1.1.5.jar'),
+            rootProject.file('libs/jij/yoga-1.0.0.jar'),
+            rootProject.file('libs/jij/fiber-0.23.0-2.jar')
+    )
+}
+
+loom {
+    // 版本专属设置放这里：accessWidener、splitEnvironmentSourceSets()、
+    // 额外的 run config 等。
+    //
+    // run 目录默认就是本目录下的 run/，每个版本天然隔离。
+    // 想给 IDEA 里不同版本的 run 任务区分名字，用根项目的 runClient / runServer。
+}

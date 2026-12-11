@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "lose_blood",
+  "version": "${version}",
+  "name": "Lose Blood",
+  "description": "失血 —— 独立的失血机制模组。从 Fabric 1.21.1 起步，按版本模块化，方便后续兼容其它 Minecraft 版本。",
+  "authors": [
+    "FantasyClouds"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/lose_blood/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.fantasyclouds.lose_blood.LoseBlood"
+    ],
+    "client": [
+      "com.fantasyclouds.lose_blood.LoseBloodClient"
+    ]
+  },
+  "mixins": [
+    "lose_blood.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=${java_version}",
+    "fabric-api": "*",
+    "ldlib2": ">=2.2.42 <2.3",
+    "cloudslib": ">=1.1.0",
+    "patchouli": ">=1.21.1-93"
+  }
+}

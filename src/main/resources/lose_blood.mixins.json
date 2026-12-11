@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.fantasyclouds.lose_blood.mixin",
+  "compatibilityLevel": "${mixin_compat_level}",
+  "mixins": [
+    "PlayerAttributesMixin",
+    "ServerPlayerBloodDataMixin"
+  ],
+  "client": [
+    "MinecraftClientMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,90 @@
+// ===========================================================================
+// 所有 versions/<版本>/ 共用的构建逻辑。
+//
+// 只放"跟 loader / MC 版本无关"的东西：身份、Java 版本、共享源码挂载、资源占位
+// 符展开。loader 相关的依赖（minecraft / mappings / loader / API）留在各版本
+// 自己的 build.gradle 里，这样将来加 NeoForge 模块也不用改这里。
+// ===========================================================================
+
+if (!project.hasProperty('minecraft_version') || !project.hasProperty('java_version')) {
+    throw new GradleException(
+            "versions/${project.name}/gradle.properties 必须定义 minecraft_version 与 java_version")
+}
+
+def mcVersion = project.property('minecraft_version').toString()
+def javaVer = project.property('java_version').toString().toInteger()
+def modId = rootProject.property('mod_id').toString()
+
+// ---- 身份 ----
+group = rootProject.property('maven_group').toString()
+version = "${rootProject.property('mod_version')}+${mcVersion}"
+base {
+    // 产物：build/libs/lose_blood-0.1.0+1.21.1.jar
+    archivesName = modId
+}
+
+// ---- Java ----
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(javaVer)
+    }
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = javaVer
+}
+
+// ---- 共享源码 ----
+// 根 src/ 挂进每个版本模块：新增版本不用复制一遍代码。
+// 只有某个版本 API 真不同的时候，才在 versions/<版本>/src/ 里放版本专属实现。
+sourceSets.main {
+    java.srcDir rootProject.file('src/main/java')
+    resources.srcDir rootProject.file('src/main/resources')
+}
+
+sourceSets.test.java.srcDir rootProject.file('src/test/java')
+
+tasks.register('roleProfileSmoke', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.fantasyclouds.lose_blood.data.RoleProfileSmoke'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(javaVer) }
+}
+tasks.named('check') { dependsOn tasks.named('roleProfileSmoke') }
+
+// ---- 资源占位符 ----
+// fabric.mod.json / *.mixins.json 里写 ${version} ${minecraft_version}
+// ${java_version} ${mixin_compat_level}，各版本构建时按自己的矩阵展开。
+def expandProps = [
+        version           : version.toString(),
+        minecraft_version : mcVersion,
+        java_version      : javaVer.toString(),
+        mixin_compat_level: "JAVA_${javaVer}" as String
+]
+
+processResources {
+    inputs.properties(expandProps)
+    filesMatching('fabric.mod.json') { expand(expandProps) }
+    filesMatching('*.mixins.json') { expand(expandProps) }
+}
+
+// ---- 依赖版本钉死 ----
+// 前置会顺手把 fabric-loader 往上拖（fabric-language-kotlin 1.14 会拉 0.19.5），
+// 但 Loom 给这个 MC 版本配的是 Mixin 0.8.7，loader 0.19 需要更新的 Mixin，
+// 结果启动时炸 org.spongepowered.asm.service.IAdviceProvider 找不到。
+// 所以 loader 一律钉回本版本的矩阵值。
+configurations.configureEach {
+    resolutionStrategy {
+        if (project.hasProperty('loader_version')) {
+            force "net.fabricmc:fabric-loader:${project.property('loader_version')}"
+        }
+    }
+}
+
+// ---- 可复现构建 ----
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
